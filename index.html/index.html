@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام التحكم الذكي بالكهرباء</title>
+    <style>
+        /* الخطوط والألوان الأساسية */
+        body { font-family: 'Tahoma', sans-serif; background-color: #f4f7f9; text-align: center; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .container { background: #ffffff; padding: 35px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 95%; max-width: 600px; }
+        h1 { color: #007bff; margin-bottom: 25px; font-size: 2.2em; border-bottom: 3px solid #007bff; padding-bottom: 10px; }
+        h2 { color: #343a40; margin-top: 20px; font-size: 1.6em; }
+        h3 { color: #17a2b8; margin-top: 25px; border-bottom: 1px solid #ced4da; padding-bottom: 5px; }
+
+        /* نموذج تسجيل الدخول */
+        #login-form input[type="email"], #login-form input[type="password"] { 
+            width: 100%; padding: 15px; margin: 15px 0; border: 1px solid #ced4da; border-radius: 8px; box-sizing: border-box; font-size: 1em;
+        }
+        #login-form button { 
+            background-color: #28a745; color: white; padding: 15px; border: none; border-radius: 8px; cursor: pointer; width: 100%; font-size: 1.1em; transition: background-color 0.3s, box-shadow 0.3s; 
+            box-shadow: 0 4px 10px rgba(40, 167, 69, 0.4);
+        }
+        #login-form button:hover { background-color: #218838; box-shadow: 0 6px 15px rgba(40, 167, 69, 0.5); }
+        #message { color: #dc3545; margin-top: 15px; font-weight: bold; font-size: 1.1em; }
+
+        /* البطاقات والأجهزة */
+        .card { background-color: #f8f9fa; padding: 15px; margin-bottom: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        
+        /* قسم الحساسات */
+        #sensor-readings { 
+            display: flex; justify-content: space-around; background-color: #e6f7ff; border-radius: 10px; padding: 15px 0; margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0, 123, 255, 0.15);
+        }
+        #sensor-readings > div { 
+            flex-basis: 30%; text-align: center; font-size: 1em; font-weight: bold; padding: 5px; color: #007bff; 
+        }
+        .sensor-value { display: block; font-size: 1.4em; color: #343a40; margin-top: 5px; }
+        
+        .motion-detected { color: #dc3545 !important; }
+        .motion-clear { color: #28a745 !important; }
+
+        /* أزرار التحكم */
+        .control-btn { 
+            padding: 12px 15px; border: none; border-radius: 6px; cursor: pointer; width: 48%; font-size: 1em; margin: 5px 1%; 
+            transition: all 0.3s ease; color: white;
+        }
+        .control-btn.on { background-color: #28a745; }
+        .control-btn.off { background-color: #dc3545; }
+        .control-btn.on:hover { background-color: #218838; }
+        .control-btn.off:hover { background-color: #c82333; }
+        
+        /* الجدولة والأتمتة */
+        .schedule-section label { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px dashed #ced4da; font-size: 0.95em;}
+        .schedule-section input[type="time"] { border: 1px solid #ced4da; padding: 8px; border-radius: 5px; width: 35%; }
+        
+        /* رسالة التنبيه العائمة */
+        #notification {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background-color: #343a40; color: white; padding: 12px 25px; border-radius: 6px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); opacity: 0; transition: opacity 0.5s ease-in-out; z-index: 1000; font-size: 1em;
+        }
+
+        #logout-btn { background-color: #6c757d; margin-top: 25px; width: 100%; padding: 12px; }
+        #logout-btn:hover { background-color: #5a6268; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>نظام التحكم الذكي بالكهرباء</h1>
+        <div id="notification"></div>
+
+        <div id="login-form" style="display: none;">
+            <h2>تسجيل الدخول</h2>
+            <input type="email" id="email" placeholder="البريد الإلكتروني" required>
+            <input type="password" id="password" placeholder="كلمة السر" required>
+            <button onclick="handleLogin()">دخول إلى النظام</button>
+            <p id="message"></p>
+        </div>
+
+        <div id="control-panel" style="display: none;">
+            
+            <h2>قراءات الحساسات والبيانات الحية</h2>
+            <div id="sensor-readings">
+                <div>الحرارة: <span id="temp-value" class="sensor-value">--</span> °C</div>
+                <div>الرطوبة: <span id="humidity-value" class="sensor-value">--</span> %</div>
+                <div>الحركة: <span id="motion-value" class="sensor-value motion-clear">لم يتم الكشف</span></div>
+            </div>
+            
+            <hr>
+            
+            <h3>التحكم والأتمتة</h3>
+            
+            <div class="card">
+                <h4>التحكم اليدوي في الأجهزة</h4>
+                <button id="led-manual-btn" class="control-btn" onclick="toggleManual('led')">التحكم في الإضاءة</button>
+                <button id="fan-manual-btn" class="control-btn" onclick="toggleManual('fan')">التحكم في المروحة</button>
+            </div>
+
+            <div class="card">
+                <h4>إعدادات أتمتة الحركة (Motion Automation)</h4>
+                <label style="display: flex; align-items: center; justify-content: space-between;">
+                    <span style="flex-grow: 1;">تفعيل تشغيل الإضاءة/المروحة عند اكتشاف حركة</span>
+                    <input type="checkbox" id="motion-automation-toggle" onchange="toggleAutomation(this.checked)" style="transform: scale(1.5);">
+                </label>
+            </div>
+
+            <div class="card schedule-section">
+                <h4>الجدولة الزمنية (Time Scheduling)</h4>
+                <label>تشغيل الإضاءة (LED) في:
+                    <input type="time" id="led-on-time" onchange="updateSchedule('led', 'ON')">
+                </label>
+                <label>إيقاف الإضاءة (LED) في:
+                    <input type="time" id="led-off-time" onchange="updateSchedule('led', 'OFF')">
+                </label>
+                <label>تشغيل المروحة (FAN) في:
+                    <input type="time" id="fan-on-time" onchange="updateSchedule('fan', 'ON')">
+                </label>
+                <label>إيقاف المروحة (FAN) في:
+                    <input type="time" id="fan-off-time" onchange="updateSchedule('fan', 'OFF')">
+                </label>
+            </div>
+            
+            <button id="logout-btn" onclick="handleLogout()">تسجيل الخروج من النظام</button>
+
+            <div id="user-data-form" style="margin-top: 40px; border-top: 1px solid #eee; padding-top: 20px;">
+                <h2>تحديث بيانات المستخدم</h2>
+                <form onsubmit="handleUserDataFormSubmit(event)">
+                    <input type="text" id="firstName" placeholder="الاسم الأول" required style="width: 100%; padding: 10px; margin: 10px 0;">
+                    <input type="text" id="lastName" placeholder="الاسم الأخير" required style="width: 100%; padding: 10px; margin: 10px 0;">
+                    <button type="submit" style="background-color: #007bff; color: white; padding: 12px 20px; border: none; border-radius: 6px; cursor: pointer;">حفظ البيانات</button>
+                </form>
+                <p id="user-data-status" style="margin-top: 10px; font-weight: bold;"></p>
+            </div>
+
+            <div id="add-user-form" style="display: none; margin-top: 40px; border-top: 1px solid #eee; padding-top: 20px;">
+                <h2>إنشاء مستخدم جديد (للمسؤولين)</h2>
+                <input type="email" id="new-email" placeholder="بريد المستخدم الجديد" required style="width: 100%; padding: 10px; margin: 10px 0;">
+                <input type="password" id="new-password" placeholder="كلمة سر المستخدم الجديد" required style="width: 100%; padding: 10px; margin: 10px 0;">
+                <button onclick="handleNewUserCreation()" style="background-color: #17a2b8; color: white; padding: 12px 20px; border: none; border-radius: 6px; cursor: pointer; margin-top: 10px;">إنشاء مستخدم جديد</button>
+                <p id="user-creation-status" style="margin-top: 10px;"></p>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js"></script>
+    
+<script type="module" src="./config.js"></script> 
+<script type="module" src="./app.js"></script>
+<script type="module" src="./adduser.js"></script>
+
+</body>
+</html>
